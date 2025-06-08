@@ -4,7 +4,7 @@ from fewshot_re_kit.sentence_encoder import CNNSentenceEncoder, BERTSentenceEnco
 import models
 from models.proto import Proto
 from models.proto_yuanwen import Proto_YUANWEN
-from models.matpn_tri import MATPN_TRI
+from models.gclp import GCLP
 # from models.xiangguanxing import XIANGGUANXING
 # from models.pinjiechaxun import PINJIECHAXUN
 # from models.gnn_get import GnnGet
@@ -273,8 +273,8 @@ def main(seed):
     elif model_name == 'proto_yuanwen':
         model = Proto_YUANWEN(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
 
-    elif model_name == 'matpn_tri':
-        model = MATPN_TRI(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
+    elif model_name == 'gclp':
+        model = GCLP(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
 
     elif model_name == 'xiangguanxing':
         model = XIANGGUANXING(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
