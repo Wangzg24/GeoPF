@@ -63,13 +63,13 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         e2 = v3 - v1  # [B, N, D]
 
         # 构造正交基
-        e1_norm = torch.norm(e1, dim=-1, keepdim=True) + eps  # [B, N, 1]
+        e1_norm = torch.norm(e1, dim=-1, keepdim=True)  # [B, N, 1]
         u = e1 / e1_norm  # [B, N, D]
 
         # 计算 e2 在 u 上的投影
         proj_e2_u = torch.sum(e2 * u, dim=-1, keepdim=True)  # [B, N, 1]
         v_ortho = e2 - proj_e2_u * u  # [B, N, D]
-        v_norm = torch.norm(v_ortho, dim=-1, keepdim=True) + eps  # [B, N, 1]
+        v_norm = torch.norm(v_ortho, dim=-1, keepdim=True)  # [B, N, 1]
         v = v_ortho / v_norm  # [B, N, D]
 
         # 投影到二维平面
@@ -81,7 +81,7 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         c_x = a / 2  # [B, N]
         numerator = b ** 2 + c ** 2 - a * b  # [B, N]
 
-        denominator = 2 * c + eps  # 避免除以零
+        denominator = 2 * c  # 避免除以零
         c_y = numerator / denominator  # [B, N]
         
         # 求面积
