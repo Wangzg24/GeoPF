@@ -15,7 +15,7 @@ from tqdm import tqdm
 import json
 
 import matplotlib.pyplot as plt
-from pylab import *         #支持中文
+from pylab import *         #Supports Chinese
 # mpl.rcParams['font.sans-serif'] = ['SimHei']
 
 
@@ -25,19 +25,19 @@ def warmup_linear(global_step, warmup_step):
     else:
         return 1.0
 def paint(x, y):
-    # 使用plot函数绘制折线图
+    # Use the plot function to draw a line chart.
     plt.plot(x, y)
 
-    # 添加标题和轴标签
+    # Add titles and axis labels
     # plt.title('Simple Plot')
     plt.xlabel('Epoch')
     plt.ylabel('Loss')
 
-    # 保存图表
+    # Save chart
     plt.savefig('plot.png')
 def save(x, name):
     with open(name, 'a') as file:
-        # 遍历数组中的每个元素
+        # Iterate through each element in the array
 
         file.write(str(x) + '\n')
 class FewShotREModel(nn.Module):
@@ -255,10 +255,7 @@ class FewShotREFramework:
                 #import pdb
                 #pdb.set_trace()
 
-                logits, pred, tri_loss = model(support, query, rel_text,
-                        N_for_train, K, Q * N_for_train + na_rate * Q, label)
-                # logits_task, logits_distillation, pred_task, pred_distillation, tri_loss = model(support, query, rel_text,
-                #                                N_for_train, K, Q * N_for_train + na_rate * Q, label)
+                logits, pred = model(support, query, rel_text, N_for_train, K, Q * N_for_train + na_rate * Q, label)
             loss = model.loss(logits, label) / float(grad_iter)
             
             
@@ -414,8 +411,7 @@ class FewShotREFramework:
                             rel_text[k] = rel_text[k].cuda()    
                         
                         label = label.cuda()
-                    logits, pred, tri_loss = model(support, query, rel_text, N, K, Q * N + Q * na_rate, label)
-                    # logits_task, logits_distillation, pred_task, pred_distillation, tri_loss = model(support, query, rel_text, N, K, Q * N + Q * na_rate, label)
+                    logits, pred = model(support, query, rel_text, N, K, Q * N + Q * na_rate, label)
                 
 
                 right = model.accuracy(pred, label)
