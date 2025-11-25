@@ -29,15 +29,8 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
 
         self.relation_encoder = relation_encoder
         self.hidden_size = 768
-
-      
-
         self.fc = nn.Linear(self.hidden_size, self.hidden_size * 2)
-
-
-
-
-
+        
     def __dist__(self, x, y, dim):
         self.dot = False
         if self.dot:
@@ -54,67 +47,55 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
 
     def compute_circumcenter(self, v1, v2, v3, eps = float(1e-8)):
         """
-        计算三角形的外心（到三个顶点等距的点）
-        输入形状: [B, N, D] 的三个顶点张量
-        输出形状: [B, N, D] 的外心张量
+        Calculate the circumcenter of the triangle (the point equidistant from the three vertices).
+        Input shape: a three-vertex tensor of shape [B, N, D]
+        Output circumcentered tensor of shape [B, N, D]
         """
-        # 计算边向量
+        # Calculate edge vectors
         e1 = v2 - v1  # [B, N, D]
         e2 = v3 - v1  # [B, N, D]
 
-        # 构造正交基
+        # Constructing orthogonal bases
         e1_norm = torch.norm(e1, dim=-1, keepdim=True)  # [B, N, 1]
         u = e1 / e1_norm  # [B, N, D]
 
-        # 计算 e2 在 u 上的投影
+        # Calculate the projection of e2 onto u.
         proj_e2_u = torch.sum(e2 * u, dim=-1, keepdim=True)  # [B, N, 1]
         v_ortho = e2 - proj_e2_u * u  # [B, N, D]
         v_norm = torch.norm(v_ortho, dim=-1, keepdim=True)  # [B, N, 1]
         v = v_ortho / v_norm  # [B, N, D]
 
-        # 投影到二维平面
-        a = e1_norm.squeeze(-1)  # v2 在 u 方向的距离 [B, N]
-        b = proj_e2_u.squeeze(-1)  # v3 在 u 方向的投影 [B, N]
-        c = torch.sum(e2 * v, dim=-1)  # v3 在 v 方向的投影 [B, N]
+        # Projected onto a two-dimensional plane
+        a = e1_norm.squeeze(-1)  # The distance of v2 in the u direction [B, N]
+        b = proj_e2_u.squeeze(-1)  # Projection of v3 in the u direction [B, N]
+        c = torch.sum(e2 * v, dim=-1)  # Projection of v3 in the v direction [B, N]
 
-        # 计算二维外心坐标
+        # Calculate the two-dimensional circumcenter coordinates
         c_x = a / 2  # [B, N]
         numerator = b ** 2 + c ** 2 - a * b  # [B, N]
 
-        denominator = 2 * c  # 避免除以零
+        denominator = 2 * c 
         c_y = numerator / denominator  # [B, N]
-        
-        # 求面积
-        # area = 0.5 * a * torch.abs(c)  # [B, N]
 
-        # 逆投影回原空间
+        # Reverse projection back to the original space
         circumcenter = v1 + c_x.unsqueeze(-1) * u + c_y.unsqueeze(-1) * v  # [B, N, D]
         return circumcenter
 
 
-    # 人为添加噪声
+    # Adding noise artificially
     def shuffle_n_dimension(self, x):
         """
-        打乱张量的 N 维度（保持 B 和 D 不变）
+        Shuffle the N-dimensional tensor (keeping B and D unchanged).
 
-        参数:
-            x: 输入张量，形状为 [B, N, D]
+        parameter:
+            x: Input tensor with shape [B, N, D]
 
-        返回:
-            shuffled_x: 打乱后的张量，形状仍为 [B, N, D]
+        return:
+            shuffled_x: The shuffled tensor, still in the shape [B, N, D]
         """
         B, N, D = x.shape
-
-        # 为每个样本生成独立的随机排列索引
-#         idx = torch.argsort(torch.rand(B, N), dim=1)  # [B, N]
-
-#         # 扩展索引维度以匹配张量
-#         idx = idx.unsqueeze(-1).expand(-1, -1, D)     # [B, N, D]
-
-#         # 按索引重新排列张量
-#         return x.gather(1, idx.cuda())
         
-        # 均匀分布（范围 [0,1)）
+        # Uniform distribution (range [0,1))
         tensor_uniform = torch.rand(B, N, D)
         
         return tensor_uniform.cuda()
@@ -129,11 +110,6 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         Q: Num of instances in the query set
         label: label of the query [BN]
         '''
-
-        ##get relation
-        # if self.relation_encoder:
-        #    rel_gol, rel_loc = self.relation_encoder(rel_txt)
-        # else:
         rel_gol, rel_loc = self.sentence_encoder(rel_txt, cat=False)  # # rel_gol [B*N, D]
 
         # support,  s_loc = self.sentence_encoder(support) # (B * N * K, D), where D is the hidden size
@@ -146,7 +122,7 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         support = torch.cat((support_h, support_t), -1)
         query = torch.cat((query_h, query_t), -1)
 
-#         # 拼接实体需要使用双倍隐藏层
+        # Double the hidden layer is required to stitch together solids.
         support = support.view(-1, N, K, self.hidden_size * 2)  # (B, N, K, D)
         # print(query.size())
         query = query.view(-1, total_Q, self.hidden_size * 2)  # (B, total_Q, D)
@@ -170,32 +146,24 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         s_gol = self.fc1(s_gol).view(B, N, D) # [B, N, 768 * 2]
         
         
-        # 人为打乱，增加噪声
+        # Deliberate disruption, increasing noise
         # s_gol = self.shuffle_n_dimension(s_gol)
         
-
-
         query = query.view(-1, NQ, D)
+        # Determine if they are collinear
+        flag_col = torch.linalg.matrix_rank(torch.stack([s_gol-support_proto_ins, rel_rep-support_proto_ins])) > 1
 
-        # 计算外心（几何中心）
-        support_proto = self.compute_circumcenter(support_proto_ins, s_gol, rel_rep)
-        
-        
-        # support_proto = support_proto_ins + s_gol + rel_rep
+        if flag_col:
+            # Calculate the circumference
+            support_proto = self.compute_circumcenter(support_proto_ins, s_gol, rel_rep)
+        else:
+            support_proto = (support_proto_ins + s_gol + rel_rep) / 3
         
         # support_proto = support_proto_ins + rel_rep
-
-
-
-
-
-        triplet_loss = 0.0
+        
 
         logits = self.__batch_dist__(support_proto, query)  # (B, total_Q, N)
-
-
         minn, _ = logits.min(-1)
         logits = torch.cat([logits, minn.unsqueeze(2) - 1], 2)  # (B, total_Q, N + 1)
         _, pred = torch.max(logits.view(-1, N + 1), 1)
-        # return logits, pred, dist_all, dist_banjing
-        return logits, pred, triplet_loss
+        return logits, pred
