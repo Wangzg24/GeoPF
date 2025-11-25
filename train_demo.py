@@ -29,7 +29,7 @@ import random
 
 
 #os.environ["CUDA_VISIBLE_DEVICES"] = '1'
-# 固定随机种子，确保每次结果都一样
+# Use a fixed random seed to ensure the same result every time.
 def setseed():
     seed = int(np.random.uniform(0, 1) * 10000000)
     torch.manual_seed(seed)
@@ -42,15 +42,15 @@ def setseed():
 def seed_torch(seed=1234):
     random.seed(seed)  # python seed
     os.environ['PYTHONHASHSEED'] = str(
-        seed)  # 设置python哈希种子，for certain hash-based operations (e.g., the item order in a set or a dict）。seed为0的时候表示不用这个feature，也可以设置为整数。 有时候需要在终端执行，到脚本实行可能就迟了。
+        seed)  
     np.random.seed(
-        seed)  # If you or any of the libraries you are using rely on NumPy, 比如Sampling，或者一些augmentation。 哪些是例外可以看https://pytorch.org/docs/stable/notes/randomness.html
-    torch.manual_seed(seed)  # 为当前CPU设置随机种子。 pytorch官网倒是说(both CPU and CUDA)
-    torch.cuda.manual_seed(seed)  # 为当前GPU设置随机种子
-    torch.cuda.manual_seed_all(seed) # 使用多块GPU时，均设置随机种子
+        seed)  
+    torch.manual_seed(seed)  
+    torch.cuda.manual_seed(seed)  
+    torch.cuda.manual_seed_all(seed) 
     torch.backends.cudnn.deterministic = True
-    torch.backends.cudnn.benchmark = True  # 设置为True时，cuDNN使用非确定性算法寻找最高效算法
-    torch.backends.cudnn.enabled = True  # pytorch使用CUDANN加速，即使用GPU加速
+    torch.backends.cudnn.benchmark = True  
+    torch.backends.cudnn.enabled = True  
 
 def main(seed):
     seed_torch(seed)
@@ -377,7 +377,6 @@ def main(seed):
         # print("RESULT: %.2f" % (acc * 100))
 
 if __name__ == "__main__":
-    # 固定种子(测试需要注释掉)
     # seed = setseed()
     seed = 1234
     # seed_torch(seed)
