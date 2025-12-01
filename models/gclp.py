@@ -45,7 +45,7 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
 
     
 
-    def compute_circumcenter(self, v1, v2, v3, eps = float(1e-8)):
+    def compute_circumcenter(self, v1, v2, v3):
         """
         Calculate the circumcenter of the triangle (the point equidistant from the three vertices).
         Input shape: a three-vertex tensor of shape [B, N, D]
@@ -95,10 +95,18 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         """
         B, N, D = x.shape
         
-        # Uniform distribution (range [0,1))
-        tensor_uniform = torch.rand(B, N, D)
-        
-        return tensor_uniform.cuda()
+        idx = torch.argsort(torch.rand(B, N), dim=1)  # [B, N] Randomly shuffle global features
+        # idx = torch.tensor([[0,1,2,3,3],[0,1,2,3,3]]) # noise 20%
+        # idx = torch.tensor([[0,1,2,4,3],[0,1,2,4,3]]) # noise 40%
+        # idx = torch.tensor([[0,1,3,4,2],[0,1,3,4,2]]) # noise 60%
+        # idx = torch.tensor([[0,3,1,4,2],[0,3,1,4,2]]) # noise 80%
+        # idx = torch.tensor([[3,0,1,4,2],[3,0,1,4,2]]) # noise 100%
+
+        # Expand index dimensions to match tensors
+        idx = idx.unsqueeze(-1).expand(-1, -1, D)     # [B, N, D]
+
+        # Reorder tensors by index
+        return x.gather(1, idx.cuda())
 
 
     def forward(self, support, query, rel_txt, N, K, total_Q, label):
