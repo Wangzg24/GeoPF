@@ -103,6 +103,8 @@ If you want to reproduce the experimental results shown in the paper, you can us
 1. File 'hot_fig.py' is used to generate Figure 2 in the paper.
 2. File 'paint' is used to generate Figures 4 and 5 in the paper.
 3. Figure 3 is based on the experimental results in Table 2 of the paper, obtained using the data table function in the software PowerPoint.
+
+   
 If you want to train your own model and visualize it, you need to modify the sampling method in file 'data_loader.py' (from random to fixed) and save the generated class prototypes (in JSON format) in file 'gclp.py'. Then, use the chart scripts we provide.
 To facilitate reproduction, we provide the source data for the figures in the paper, which can be obtained from https://pan.baidu.com/s/1GqJC0CUe5nMJGTFA1zBo5A?pwd=rjzz.
 
@@ -110,4 +112,5 @@ To facilitate reproduction, we provide the source data for the figures in the pa
 ## 6. Cite
 
 If you would like to cite this article or use data published in this article, please use the citation format uploaded later.
+
 
