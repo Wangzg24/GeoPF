@@ -96,7 +96,7 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         B, N, D = x.shape
         
         idx = torch.argsort(torch.rand(B, N), dim=1)  # [B, N] Randomly shuffle global features
-        # idx = torch.tensor([[0,1,2,3,3],[0,1,2,3,3]]) # noise 20%
+        # idx = torch.tensor([[0,1,2,3,3],[0,1,2,3,3]]) # noise 20% shuffle entity features
         # idx = torch.tensor([[0,1,2,4,3],[0,1,2,4,3]]) # noise 40%
         # idx = torch.tensor([[0,1,3,4,2],[0,1,3,4,2]]) # noise 60%
         # idx = torch.tensor([[0,3,1,4,2],[0,3,1,4,2]]) # noise 80%
