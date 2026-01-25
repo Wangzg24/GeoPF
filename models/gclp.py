@@ -79,7 +79,7 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
 
         # Reverse projection back to the original space
         circumcenter = v1 + c_x.unsqueeze(-1) * u + c_y.unsqueeze(-1) * v  # [B, N, D]
-        return circumcenter
+        return circumcenter, c
 
 
     # Adding noise artificially
@@ -158,18 +158,14 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         # s_gol = self.shuffle_n_dimension(s_gol)
         
         query = query.view(-1, NQ, D)
-        # Determine if they are collinear
-        flag_col = torch.linalg.matrix_rank(torch.stack([s_gol-support_proto_ins, rel_rep-support_proto_ins])) > 1
 
-        if flag_col:
-            # Calculate the circumference
-            support_proto = self.compute_circumcenter(support_proto_ins, s_gol, rel_rep)
-        else:
+        # Calculate the circumference
+        support_proto, c = self.compute_circumcenter(support_proto_ins, s_gol, rel_rep)
+        
+        # Determine if they are near-collinear (i.e., c->0)
+        if c < 1e-6:
             support_proto = (support_proto_ins + s_gol + rel_rep) / 3
         
-        # support_proto = support_proto_ins + rel_rep
-        
-
         logits = self.__batch_dist__(support_proto, query)  # (B, total_Q, N)
         minn, _ = logits.min(-1)
         logits = torch.cat([logits, minn.unsqueeze(2) - 1], 2)  # (B, total_Q, N + 1)
