@@ -163,7 +163,7 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         support_proto, c = self.compute_circumcenter(support_proto_ins, s_gol, rel_rep)
         
         # Determine if they are near-collinear (i.e., c->0)
-        if c < 1e-6:
+        if torch.any(c < 1e-6):
             support_proto = (support_proto_ins + s_gol + rel_rep) / 3
         
         logits = self.__batch_dist__(support_proto, query)  # (B, total_Q, N)
