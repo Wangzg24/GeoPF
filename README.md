@@ -3,7 +3,7 @@
 ## 1. Files Introduction
 
 1. The "Checkpoint" is used to save the trained model. The model we proposed is saved in the "gclp" folder. To facilitate code reproduction, we provide four trained models: 3-1-1e-5.pth.tar, 5-1-1e-5.pth.tar, 7-1-1e-5.pth.tar, and 9-1-1e-5.pth.tar. You can download the model at https://pan.baidu.com/s/1MO19crjY2QezFrWcKIHdFA?pwd=ztku.
-2. The datasets we use is in the "data". It includes the training set "train_fewrel", the validation set "val_fewrel", and three test sets "val_fewrel" (named Val in the paper), "test_fewrel"  (named FewRel1.0 in the paper), and "val_pubmed_new" (named FewRel2.0 in the paper). There are two files containing the class names and descriptions. The "pid2name" corresponds to fewrel1.0 dataset. The "newpidname" corresponds to fewrel2.0 dataset.
+2. The datasets we use is in the "data". It includes the training set "train_fewrel", the validation set "val_fewrel", and three test sets "val_fewrel" (named Val in the paper), "test_fewrel"  (named FewRel1.0 in the paper), and "val_pubmed_new" (named FewRel2.0 in the paper). There are two files containing the class names and descriptions. The "pid2name" corresponds to fewrel1.0 dataset. The "newpidname" corresponds to fewrel2.0 dataset. Download from https://pan.baidu.com/s/1lkIcSXSDcAejeFhei6j0DA?pwd=cye7.
 3. In the "fewshot_re_kit" are related configuration files, including "data_loader", "sentence_encoder", etc.
 4. All models are saved in the "models". The model we proposed is marked as "gclp".
 5. The "Pretrain" saves configuration files related to embedding and encoding. Download from https://pan.baidu.com/s/1VThkF9ieBEEeuLZWKJW0Xw?pwd=qqi9.
@@ -112,5 +112,6 @@ To facilitate reproduction, we provide the source data for the figures in the pa
 ## 6. Cite
 
 If you would like to cite this article or use data published in this article, please use the citation format uploaded later.
+
 
 
