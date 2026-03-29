@@ -108,6 +108,141 @@ class GCLP(fewshot_re_kit.framework.FewShotREModel):
         # Reorder tensors by index
         return x.gather(1, idx.cuda())
 
+    # Calculate the centroid
+    def compute_centroid(self, v1, v2, v3):
+        """
+        Equal-weight centroid / barycenter of three points.
+        Input: v1, v2, v3 with shape [B, N, D]
+        Output: centroid with shape [B, N, D]
+        """
+        return (v1 + v2 + v3) / 3.0
+
+    # Calculate the incenter
+    def compute_incenter(self, v1, v2, v3, eps=1e-12):
+        """
+        Calculate the incenter of the triangle
+        (the point equidistant from the three edges).
+
+        Input:
+            v1, v2, v3: [B, N, D]
+
+        Output:
+            incenter: [B, N, D]
+            perimeter: [B, N]   # optional, mainly for compatibility
+        """
+        # Side lengths opposite to each vertex
+        a = torch.norm(v2 - v3, dim=-1, keepdim=True)  # opposite v1, [B, N, 1]
+        b = torch.norm(v1 - v3, dim=-1, keepdim=True)  # opposite v2, [B, N, 1]
+        c = torch.norm(v1 - v2, dim=-1, keepdim=True)  # opposite v3, [B, N, 1]
+
+        # Perimeter
+        perimeter = a + b + c  # [B, N, 1]
+        perimeter = torch.clamp(perimeter, min=eps)
+
+        # Incenter: weighted average by opposite side lengths
+        incenter = (a * v1 + b * v2 + c * v3) / perimeter  # [B, N, D]
+
+        return incenter, perimeter.squeeze(-1)
+
+    # Normalized triangle area
+    def normalized_triangle_area(self, f1, f2, f3, eps=1e-12):
+        """
+        f1, f2, f3: [B, N, C]  这里 C = 2D
+        return: area_norm [B, N]
+        """
+        a = f2 - f1  # [B, N, C]
+        b = f3 - f1  # [B, N, C]
+
+        aa = (a * a).sum(dim=-1)  # [B, N]
+        bb = (b * b).sum(dim=-1)  # [B, N]
+        ab = (a * b).sum(dim=-1)  # [B, N]
+
+        area_sq = aa * bb - ab * ab
+        area_sq = torch.clamp(area_sq, min=0.0)
+
+        area_norm = torch.sqrt(area_sq) / (torch.sqrt(aa * bb) + eps)
+        return area_norm
+
+    # Minimum singular value
+    def smallest_singular_value(self, f1, f2, f3):
+        """
+        f1, f2, f3: [B, N, C]
+        return: sigma_min [B, N]
+        """
+        a = f2 - f1  # [B, N, C]
+        b = f3 - f1  # [B, N, C]
+
+        M = torch.stack([a, b], dim=-2)  # [B, N, 2, C]
+        s = torch.linalg.svdvals(M)  # [B, N, 2]，按从大到小排列
+        sigma_min = s[..., -1]  # [B, N]
+        return sigma_min
+
+    # Determine the shape of a triangle
+    def classify_triangles(self,
+            A: torch.Tensor,
+            B: torch.Tensor,
+            C: torch.Tensor,
+            rel_eps: float = 1e-6,
+    ):
+        """
+        Determine the type of triangle formed by the corresponding positions of the three point tensors [B, N, D].
+
+        Args:
+            A, B, C: shape [B, N, D]
+            rel_eps: Relative tolerance to avoid floating-point errors
+
+        Returns:
+            result: dict，include
+                - type_id: [B, N], 0=degenerate, 1=acute, 2=right, 3=obtuse
+                - degenerate_mask: [B, N]
+                - acute_mask: [B, N]
+                - right_mask: [B, N]
+                - obtuse_mask: [B, N]
+                - sides2_sorted: [B, N, 3]，The squares of the three sides increase from small to large.
+                - diff: [B, N]，c^2 - (a^2+b^2)
+        """
+        assert A.shape == B.shape == C.shape, "A, B, C must have the same shape"
+        assert A.ndim == 3, "Input tensors must have shape [B, N, D]"
+
+        A = A.float()
+        B = B.float()
+        C = C.float()
+
+        # Square of three sides，shape [B, N]
+        d_ab2 = ((A - B) ** 2).sum(dim=-1)
+        d_ac2 = ((A - C) ** 2).sum(dim=-1)
+        d_bc2 = ((B - C) ** 2).sum(dim=-1)
+
+        # After sorting, we get a^2 <= b^2 <= c^2
+        sides2 = torch.stack([d_ab2, d_ac2, d_bc2], dim=-1)  # [B, N, 3]
+        sides2_sorted, _ = torch.sort(sides2, dim=-1)
+        a2 = sides2_sorted[..., 0]
+        b2 = sides2_sorted[..., 1]
+        c2 = sides2_sorted[..., 2]
+
+        # Relative threshold: Adaptive for each triangle
+        scale = torch.clamp(c2, min=1.0)
+        eps = rel_eps * scale
+
+        # Degeneracy criteria:
+        # 1) An edge is close to 0
+        # 2) The sum of the two shorter edges is approximately equal to the longest edge (collinear degeneracy)
+        degenerate_mask = (a2 <= eps) | (torch.abs((a2 + b2) - c2) <= eps)
+
+        # Pythagorean theorem
+        diff = c2 - (a2 + b2)
+
+        right_mask = (~degenerate_mask) & (torch.abs(diff) <= eps)
+        acute_mask = (~degenerate_mask) & (diff < -eps)
+        obtuse_mask = (~degenerate_mask) & (diff > eps)
+
+        # coding：0=degenerate Degeneration, 1=acute acute, 2=right right, 3=obtuse obtuse
+        type_id = torch.zeros_like(a2, dtype=torch.long)
+        type_id[acute_mask] = 1
+        type_id[right_mask] = 2
+        type_id[obtuse_mask] = 3
+
+        return type_id
 
     def forward(self, support, query, rel_txt, N, K, total_Q, label):
         '''
