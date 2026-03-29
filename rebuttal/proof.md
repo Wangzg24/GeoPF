@@ -2,7 +2,7 @@ In the paper, we have theoretically proven that the three points are not colline
 
 **First**, we extend the rank test in Section 6.6 to four task settings, where the rank is always 2, indicating no degeneration. 
 
-**Moreover**, across all task settings (1000 episodes), cross-domain scenarios (FewRel1.0/SemEval), and early/middle/late training statistics (Table 1), the minimum normalized triangle area (MA = $\min(\frac{\sqrt{\|a\|^2\|b\|^2-(a^{\top}b)^2}} {\|a\|\|b\| + \varepsilon})$, where $a$ and $b$ are edge vectors.) and the minimum singular value of the edge matrix (MS = $\sigma_{\min}(M = [a^{\top}, b^{\top}]^{\top})$ ) are both significantly greater than 0, while the backoff trigger probability (MA < 1e-6) remains 0. This shows that the backoff mechanism isn’t the source of GCLP’s gains, but only an implementation-level stability safeguard. 
+**Moreover**, across all task settings (1000 episodes), cross-domain scenarios (FewRel1.0/SemEval), and early/middle/late training statistics (Table 1), the minimum normalized triangle area (MA = $\min(\frac{\sqrt{\rVert a \rVert^2 \rVert b \rVert^2-(a^{\top}b)^2}} {\rVert a \rVert \rVert b \rVert + \varepsilon})$, where $a$ and $b$ are edge vectors.) and the minimum singular value of the edge matrix (MS = $\sigma_{\min}(M = [a^{\top}, b^{\top}]^{\top})$ ) are both significantly greater than 0, while the backoff trigger probability (MA < 1e-6) remains 0. This shows that the backoff mechanism isn’t the source of GCLP’s gains, but only an implementation-level stability safeguard. 
 
 Table 1: MA/MS under different random seeds (S).
 |Model|3-way-1-shot|5-way-1-shot|7-way-1-shot|9-way-1-shot|
