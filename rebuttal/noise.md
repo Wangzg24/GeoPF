@@ -3,10 +3,10 @@ We theoretically demonstrate that when external information is lightly perturbed
 **Proposition: Local stability of the entity-anchored geometric prototype under external noise.**
 
 Let
-```math
-e_1=s_i^{global}-s_i^{entity},\qquad
-e_2=r_i-s_i^{entity},
-```
+
+$e_1=s_i^{global}-s_i^{entity},\qquad
+e_2=r_i-s_i^{entity}$,
+
 
 and let the class prototype be defined by (the Eq. (8) in the paper)
 ```math
