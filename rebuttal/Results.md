@@ -10,8 +10,8 @@ Table 1: Model accuracy (%) and standard deviation of variation as N increases o
 Table 2: Model (CLIP) accuracy (%) and standard deviation of variation as N increases of different models on the Mini-ImageNet dataset in four OSC tasks.
 |Model|3-way-1-shot|5-way-1-shot|7-way-1-shot|9-way-1-shot|Std|
 |-|-|-|-|-|-|
-|ProNet|66.21±0.11|52.3±0.13|50.66±0.31|49.13±0.12|7.10|
+|ProNet|66.21±0.11|52.30±0.13|50.66±0.31|49.13±0.12|7.10|
 |Addition|69.33±0.20|55.60±0.17|54.23±0.11|52.77±0.21|7.14|
-|GCLP|70.7±0.09|57.08±0.23|56.17±0.10|54.18±0.13|6.93|
+|GCLP|70.70±0.09|57.08±0.23|56.17±0.10|54.18±0.13|6.93|
 
 
