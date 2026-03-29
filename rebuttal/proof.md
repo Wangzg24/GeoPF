@@ -15,6 +15,6 @@ Table 1: MA/MS under different random seeds (S).
 |S3-Middle|0.81/11.56|0.83/10.53|0.82/11.23|0.86/9.97|
 |S3-Late|0.89/10.28|0.88/9.27|0.89/9.95|0.92/8.11|
 
-**Further**, we determined the shape of the triangle by: $a^2 + b^2 < c^2$ being an acute triangle, $a^2 + b^2 = c^2$ being a right triangle, and $a^2 + b^2 > c^2$ being an obtuse triangle, where $a^2$, $b^2$, and $c^2$ are the squares of the three sides after sorting. The results show that, under the four OSC task settings, the triangle formed by the three feature sources is always an acute triangle.
+**Further**, we determined the shape of the triangle by: $a^2 + b^2 > c^2$ being an acute triangle, $a^2 + b^2 = c^2$ being a right triangle, and $a^2 + b^2 < c^2$ being an obtuse triangle, where $a^2$, $b^2$, and $c^2$ are the squares of the three sides after sorting. The results show that, under the four OSC task settings, the triangle formed by the three feature sources is always an acute triangle.
 
 **Finally**, under two random seeds (1000 episodes) per task, we force 10 degenerate iterations and observe the same accuracy as without degeneration, indicating that this treatment doesn’t significantly impair performance.
