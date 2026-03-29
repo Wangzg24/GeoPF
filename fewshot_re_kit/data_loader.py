@@ -21,6 +21,10 @@ class FewRelDataset(data.Dataset):
         # pid2name = 'newpidname'
         # pid2name_path = os.path.join(root, pid2name + ".json")
 
+        # use test_semeval for test
+        # pid2name = 'pid2_sem_filtered'
+        # pid2name_path = os.path.join(root, pid2name + ".json")
+
         if not os.path.exists(path):
             print("[ERROR] Data file does not exist!")
             assert(0)
