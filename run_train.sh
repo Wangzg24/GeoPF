@@ -1,5 +1,5 @@
 LR=1e-5
-ModelType=gclp
+ModelType=geopf
 N=3
 K=1
 
