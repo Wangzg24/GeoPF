@@ -21,8 +21,8 @@ class FewRelDataset(data.Dataset):
         # pid2name = 'newpidname'
         # pid2name_path = os.path.join(root, pid2name + ".json")
 
-        # use test_semeval for test
-        # pid2name = 'pid2_sem_filtered'
+        # use test_nyt for test
+        # pid2name = 'pid2_nyt'
         # pid2name_path = os.path.join(root, pid2name + ".json")
 
         if not os.path.exists(path):
