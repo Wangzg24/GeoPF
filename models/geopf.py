@@ -17,7 +17,7 @@ from scipy.stats import entropy
 import networkx as nx
 
 
-class GCLP(fewshot_re_kit.framework.FewShotREModel):
+class GEOPF(fewshot_re_kit.framework.FewShotREModel):
 
     def __init__(self, sentence_encoder, dot=False, relation_encoder=None, N=5, Q=1):
         fewshot_re_kit.framework.FewShotREModel.__init__(self, sentence_encoder)
