@@ -1,10 +1,10 @@
 LR=1e-5
-ModelType=gclp
+ModelType=geopf
 N=3
 K=1
 Dataset=test_fewrel
 # Dataset=val_pubmed_new
-#Dataset=test_sem_filtered
+#Dataset=test_nyt
 
 python test_demo.py \
     --trainN $N --N $N --K $K --Q 1 --dot \
