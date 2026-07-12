@@ -110,7 +110,7 @@ If you want to reproduce the experimental results shown in the paper, you can us
 
    
 If you want to train your own model and visualize it, you need to modify the sampling method in file 'data_loader.py' (from random to fixed) and save the generated class prototypes (in JSON format) in file 'geopf.py'. Then, use the chart scripts we provide.
-To facilitate reproduction, we provide the source data for the figures in the paper, which can be obtained from https://pan.baidu.com/s/1GqJC0CUe5nMJGTFA1zBo5A?pwd=rjzz.
+To facilitate reproduction, we provide the source data for the figures in the paper, We will publish the download link after the manuscript is accepted.
 
 
 ## 6. Cite
