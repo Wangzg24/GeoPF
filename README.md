@@ -21,7 +21,7 @@ Alternatively, you can also train the model using the following python command.
 ```
 python train_demo.py \
     --trainN 3 --N 3 --K 1 --Q 1 --dot \
-    --model gclp --encoder bert --hidden_size 768 --val_step 2000 --lr 1e-5 \
+    --model geopf --encoder bert --hidden_size 768 --val_step 2000 --lr 1e-5 \
     --pretrain_ckpt pretrain \
     --batch_size 2 --save_ckpt checkpoint/geopf/3-1-1e-5.pth.tar \
     --cat_entity_rep \
@@ -63,7 +63,7 @@ Alternatively, you can also test the model using the following python command.
 ```
 python test_demo.py \
     --trainN 3 --N 3 --K 1 --Q 1 --dot \
-    --model gclp --encoder bert --hidden_size 768 --val_step 2000 --test test_fewrel \
+    --model geopf --encoder bert --hidden_size 768 --val_step 2000 --test test_fewrel \
     --batch_size 2 --only_test \
     --load_ckpt checkpoint/checkpoint/geopf/3-1-1e-5.pth.tar \
     --pretrain_ckpt pretrain \
