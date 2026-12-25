@@ -298,9 +298,12 @@ class GEOPF(fewshot_re_kit.framework.FewShotREModel):
         # Determine if they are near-collinear (i.e., c->0)
         if torch.any(c < 1e-6):
             support_proto = (support_proto_ins + s_gol + rel_rep) / 3
-        
+
+
+        # Negative squared Euclidean distances (Eq. 8)
         logits = self.__batch_dist__(support_proto, query)  # (B, total_Q, N)
-        minn, _ = logits.min(-1)
-        logits = torch.cat([logits, minn.unsqueeze(2) - 1], 2)  # (B, total_Q, N + 1)
-        _, pred = torch.max(logits.view(-1, N + 1), 1)
+        
+        # N-way classification
+        _, pred = torch.max(logits.reshape(-1, N), 1)
+        
         return logits, pred
