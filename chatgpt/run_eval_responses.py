@@ -1,5 +1,6 @@
 import argparse
 import asyncio
+import hashlib
 import json
 import os
 import re
@@ -7,9 +8,6 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from openai import AsyncOpenAI
-
-
-client = AsyncOpenAI()
 
 
 def parse_args() -> argparse.Namespace:
@@ -76,7 +74,33 @@ def normalize_prediction(text: str, candidates: List[Dict[str, str]]) -> Dict[st
     return {"id": None, "name": None, "display": None}
 
 
-async def request_with_retry(prompt: str, model: str, temperature: float, max_output_tokens: int, max_retries: int) -> str:
+def load_prompts(path: Path) -> List[Dict[str, Any]]:
+    with path.open(encoding="utf-8") as f:
+        items = [json.loads(line) for line in f if line.strip()]
+    if not items or "query_id" not in items[0]:
+        raise ValueError("Expected prompts with per-query IDs.")
+    n, way = items[0]["n_episodes"], items[0]["way"]
+    if n < 1 or way not in (3, 5, 7, 9) or len(items) != n * way:
+        raise ValueError(f"Expected {n * way} queries, found {len(items)}.")
+    if len({item["request_id"] for item in items}) != len(items):
+        raise ValueError("Duplicate request ID.")
+    keys = ("dataset", "seed", "n_episodes", "way")
+    for eid in range(n):
+        group = items[eid * way:(eid + 1) * way]
+        candidates = group[0]["candidate_relations"]
+        ids = {c["id"] for c in candidates}
+        if len(ids) != way or {row["gold_relation_id"] for row in group} != ids:
+            raise ValueError(f"Invalid query classes in episode {eid}.")
+        for qid, row in enumerate(group):
+            if (any(row[k] != items[0][k] for k in keys)
+                    or row["episode_id"] != eid or row["query_id"] != qid
+                    or row["candidate_relations"] != candidates):
+                raise ValueError(f"Inconsistent prompt in episode {eid}, query {qid}.")
+    return items
+
+
+async def request_with_retry(client: AsyncOpenAI, prompt: str, model: str, temperature: float,
+                             max_output_tokens: int, max_retries: int) -> str:
     delay = 1.0
     for attempt in range(max_retries):
         try:
@@ -95,8 +119,9 @@ async def request_with_retry(prompt: str, model: str, temperature: float, max_ou
     raise RuntimeError("Unreachable retry state.")
 
 
-async def infer_one(item: Dict[str, Any], args: argparse.Namespace) -> Dict[str, Any]:
+async def infer_one(client: AsyncOpenAI, item: Dict[str, Any], args: argparse.Namespace) -> Dict[str, Any]:
     raw = await request_with_retry(
+        client=client,
         prompt=item["prompt"],
         model=args.model,
         temperature=args.temperature,
@@ -106,9 +131,17 @@ async def infer_one(item: Dict[str, Any], args: argparse.Namespace) -> Dict[str,
     pred = normalize_prediction(raw, item["candidate_relations"])
     ok = int(pred["id"] == item["gold_relation_id"])
     return {
+        "dataset": item["dataset"],
+        "n_episodes": item["n_episodes"],
+        "way": item["way"],
         "episode_id": item["episode_id"],
-        "seed": item.get("seed"),
+        "query_id": item["query_id"],
+        "request_id": item["request_id"],
+        "prompt_sha256": hashlib.sha256(item["prompt"].encode()).hexdigest(),
+        "max_output_tokens": args.max_output_tokens,
+        "seed": item["seed"],
         "model": args.model,
+        "temperature": args.temperature,
         "gold_relation_id": item["gold_relation_id"],
         "gold_relation_name": item.get("gold_relation_name"),
         "pred_relation_id": pred["id"],
@@ -120,24 +153,42 @@ async def infer_one(item: Dict[str, Any], args: argparse.Namespace) -> Dict[str,
 
 async def main() -> None:
     args = parse_args()
-    items = [json.loads(line) for line in args.prompts_file.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if args.batch_size < 1 or args.max_retries < 1:
+        raise ValueError("Batch size and retry count must be positive.")
+    items = load_prompts(args.prompts_file)
     args.output_file.parent.mkdir(parents=True, exist_ok=True)
+    correct = done = 0
+    if args.output_file.exists():
+        with args.output_file.open(encoding="utf-8") as f:
+            for line in f:
+                row = json.loads(line)
+                if done >= len(items) or not line.endswith("\n"):
+                    raise ValueError("Invalid prediction file.")
+                item = items[done]
+                keys = ("dataset", "n_episodes", "way", "seed", "episode_id", "query_id", "request_id", "gold_relation_id")
+                if (any(row.get(k) != item[k] for k in keys)
+                        or row.get("prompt_sha256") != hashlib.sha256(item["prompt"].encode()).hexdigest()
+                        or row.get("model") != args.model or row.get("temperature") != args.temperature
+                        or row.get("max_output_tokens") != args.max_output_tokens):
+                    raise ValueError(f"Incompatible predictions in {args.output_file}.")
+                correct += row["correct"]
+                done += 1
+    if done == len(items):
+        print(f"Final accuracy over {done} queries: {correct / done:.4f}")
+        return
+    async with AsyncOpenAI() as client:
+        with args.output_file.open("a", encoding="utf-8") as f:
+            for i in range(done, len(items), args.batch_size):
+                batch = items[i:i + args.batch_size]
+                results = await asyncio.gather(*(infer_one(client, x, args) for x in batch))
+                for row in results:
+                    f.write(json.dumps(row, ensure_ascii=False) + "\n")
+                    correct += row["correct"]
+                f.flush()
+                done += len(results)
+                print(f"{done}/{len(items)} done | running acc = {correct / done:.4f}")
 
-    results: List[Dict[str, Any]] = []
-    for i in range(0, len(items), args.batch_size):
-        batch = items[i:i + args.batch_size]
-        batch_results = await asyncio.gather(*(infer_one(x, args) for x in batch))
-        results.extend(batch_results)
-        done = len(results)
-        acc = sum(r["correct"] for r in results) / done
-        print(f"{done}/{len(items)} done | running acc = {acc:.4f}")
-
-    with args.output_file.open("w", encoding="utf-8") as f:
-        for r in results:
-            f.write(json.dumps(r, ensure_ascii=False) + "\n")
-
-    final_acc = sum(r["correct"] for r in results) / len(results)
-    print(f"Final accuracy over {len(results)} episodes: {final_acc:.4f}")
+    print(f"Final accuracy over {done} queries: {correct / done:.4f}")
     print(f"Saved predictions to: {args.output_file}")
 
 

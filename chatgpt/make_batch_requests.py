@@ -1,19 +1,20 @@
 import json
 import os
 from pathlib import Path
+
 from openai import OpenAI
 
+from run_eval_responses import load_prompts
+
 MODEL = os.getenv("OPENAI_MODEL", "gpt-4o")
-PROMPTS_PATH = Path(os.getenv("PROMPTS_PATH", "prompts_5way_1shot_1000.jsonl"))
+PROMPTS_PATH = Path(os.getenv("PROMPTS_PATH", "prompts_seed42.jsonl"))
 BATCH_INPUT = Path(os.getenv("BATCH_INPUT", "batch_requests.jsonl"))
 
-client = OpenAI()
-items = [json.loads(line) for line in PROMPTS_PATH.read_text(encoding="utf-8").splitlines() if line.strip()]
-
+items = load_prompts(PROMPTS_PATH)
 with BATCH_INPUT.open("w", encoding="utf-8") as f:
     for item in items:
         req = {
-            "custom_id": str(item["episode_id"]),
+            "custom_id": item["request_id"],
             "method": "POST",
             "url": "/v1/responses",
             "body": {
@@ -25,7 +26,9 @@ with BATCH_INPUT.open("w", encoding="utf-8") as f:
         }
         f.write(json.dumps(req, ensure_ascii=False) + "\n")
 
-uploaded = client.files.create(file=open(BATCH_INPUT, "rb"), purpose="batch")
+client = OpenAI()
+with BATCH_INPUT.open("rb") as f:
+    uploaded = client.files.create(file=f, purpose="batch")
 batch = client.batches.create(
     input_file_id=uploaded.id,
     endpoint="/v1/responses",

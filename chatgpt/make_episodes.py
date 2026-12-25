@@ -9,9 +9,9 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Sample FewRel episodes and build GPT prompts with id->label mapping.")
     parser.add_argument("--dataset", type=Path, required=True, help="Path to FewRel-style test json.")
     parser.add_argument("--label_map", type=Path, required=True, help="Path to relation id -> label name json.")
-    parser.add_argument("--n_episodes", type=int, default=1000, help="Number of episodes.")
-    parser.add_argument("--way", type=int, default=5, help="Number of candidate relations per episode.")
-    parser.add_argument("--shot", type=int, default=1, help="Number of support examples per relation.")
+    parser.add_argument("--n_episodes", type=int, default=2000, help="Number of episodes.")
+    parser.add_argument("--way", type=int, choices=(3, 5, 7, 9), default=5, help="Number of candidate relations per episode.")
+    parser.add_argument("--shot", type=int, default=1, choices=(1,), help="Number of support examples per relation.")
     parser.add_argument("--seed", type=int, default=42, help="Random seed.")
     parser.add_argument("--episodes_out", type=Path, required=True, help="Output JSONL for sampled episodes.")
     parser.add_argument("--prompts_out", type=Path, required=True, help="Output JSONL for prompts.")
@@ -88,7 +88,7 @@ def format_example(example: Dict[str, Any]) -> Dict[str, str]:
     return {"sentence": sentence, "head": head_name, "tail": tail_name}
 
 
-def build_prompt(episode: Dict[str, Any]) -> str:
+def build_prompt(episode: Dict[str, Any], query: Dict[str, Any]) -> str:
     lines: List[str] = []
     lines.append(f"You are given {len(episode['supports'])} support examples, each corresponding to a different relation.")
     lines.append("")
@@ -99,7 +99,6 @@ def build_prompt(episode: Dict[str, Any]) -> str:
         lines.append(f"Tail entity: {support['tail']}")
         lines.append(f"Relation: {support['relation_display']}")
         lines.append("")
-    query = episode["query"]
     lines.append("Query:")
     lines.append(f"Sentence: {query['sentence']}")
     lines.append(f"Head entity: {query['head']}")
@@ -113,78 +112,73 @@ def build_prompt(episode: Dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
-def sample_episode(data: Dict[str, List[Dict[str, Any]]], label_map: Dict[str, Dict[str, str]], way: int, episode_id: int, rng: random.Random) -> Dict[str, Any]:
+def sample_episode(data: Dict[str, List[Dict[str, Any]]], label_map: Dict[str, Dict[str, str]],
+                   way: int, episode_id: int, rng: random.Random) -> Dict[str, Any]:
     relation_ids = rng.sample(list(data.keys()), way)
-    query_relation_id = rng.choice(relation_ids)
-    supports: List[Dict[str, Any]] = []
-    query_payload: Dict[str, Any] | None = None
+    supports, queries, candidates = [], [], []
 
     for rid in relation_ids:
         examples = data[rid]
         rel = label_map.get(rid, {"id": rid, "name": rid, "desc": "", "display": rid})
-        if len(examples) < 2 and rid == query_relation_id:
-            raise ValueError(f"Relation {rid} has fewer than 2 examples; cannot sample support+query.")
-        if rid == query_relation_id:
-            idx_support, idx_query = rng.sample(range(len(examples)), 2)
-            support_ex = format_example(examples[idx_support])
-            query_ex = format_example(examples[idx_query])
-            query_payload = {
-                "relation_id": rid,
-                "relation_name": rel["name"],
-                "relation_display": rel["display"],
-                **query_ex,
-            }
-        else:
-            idx_support = rng.randrange(len(examples))
-            support_ex = format_example(examples[idx_support])
-        supports.append({
+        candidates.append(rel)
+        idx_support, idx_query = rng.sample(range(len(examples)), 2)
+        fields = {
             "relation_id": rid,
             "relation_name": rel["name"],
             "relation_display": rel["display"],
-            **support_ex,
-        })
+        }
+        supports.append({**fields, "index": idx_support, **format_example(examples[idx_support])})
+        queries.append({**fields, "index": idx_query, **format_example(examples[idx_query])})
 
-    candidate_relations = [label_map.get(rid, {"id": rid, "name": rid, "desc": "", "display": rid}) for rid in relation_ids]
-    assert query_payload is not None
+    rng.shuffle(queries)
     return {
         "episode_id": episode_id,
         "relation_ids": relation_ids,
-        "gold_relation_id": query_relation_id,
-        "gold_relation_name": label_map.get(query_relation_id, {"name": query_relation_id})["name"],
-        "candidate_relations": candidate_relations,
+        "candidate_relations": candidates,
         "supports": supports,
-        "query": query_payload,
+        "queries": queries,
     }
 
 
 def main() -> None:
     args = parse_args()
-    if args.shot != 1:
-        raise ValueError("This script currently supports only 1-shot sampling.")
-
     data = load_dataset(args.dataset)
     label_map = load_label_map(args.label_map)
     rng = random.Random(args.seed)
+    if args.n_episodes < 1 or len(data) < args.way:
+        raise ValueError("Invalid episode count or insufficient relations.")
+    for rid, examples in data.items():
+        if len(examples) < 2:
+            raise ValueError(f"Relation {rid} has fewer than two examples.")
 
+    meta = {
+        "dataset": args.dataset.stem,
+        "seed": args.seed,
+        "way": args.way,
+        "n_episodes": args.n_episodes,
+    }
     args.episodes_out.parent.mkdir(parents=True, exist_ok=True)
     args.prompts_out.parent.mkdir(parents=True, exist_ok=True)
 
     with args.episodes_out.open("w", encoding="utf-8") as fe, args.prompts_out.open("w", encoding="utf-8") as fp:
         for eid in range(args.n_episodes):
             episode = sample_episode(data, label_map, args.way, eid, rng)
-            prompt_record = {
-                "episode_id": eid,
-                "seed": args.seed,
-                "gold_relation_id": episode["gold_relation_id"],
-                "gold_relation_name": episode["gold_relation_name"],
-                "candidate_relations": episode["candidate_relations"],
-                "prompt": build_prompt(episode),
-            }
-            fe.write(json.dumps(episode, ensure_ascii=False) + "\n")
-            fp.write(json.dumps(prompt_record, ensure_ascii=False) + "\n")
+            fe.write(json.dumps({**meta, **episode}, ensure_ascii=False) + "\n")
+            for qid, query in enumerate(episode["queries"]):
+                prompt_record = {
+                    **meta,
+                    "episode_id": eid,
+                    "query_id": qid,
+                    "request_id": f"{args.dataset.stem}-{args.way}-{args.seed}-{eid}-{qid}",
+                    "gold_relation_id": query["relation_id"],
+                    "gold_relation_name": query["relation_name"],
+                    "candidate_relations": episode["candidate_relations"],
+                    "prompt": build_prompt(episode, query),
+                }
+                fp.write(json.dumps(prompt_record, ensure_ascii=False) + "\n")
 
-    print(f"Saved episodes to: {args.episodes_out}")
-    print(f"Saved prompts to:  {args.prompts_out}")
+    print(f"Saved {args.n_episodes} episodes to: {args.episodes_out}")
+    print(f"Saved {args.n_episodes * args.way} prompts to: {args.prompts_out}")
 
 
 if __name__ == "__main__":

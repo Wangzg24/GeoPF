@@ -1,16 +1,29 @@
 #!/usr/bin/env bash
-set -e
+set -euo pipefail
 
 DATASET=${1:-../data/test_fewrel.json}
 LABEL_MAP=${2:-../data/pid2name.json}
 MODEL=${OPENAI_MODEL:-gpt-4o}
+WAY=${3:-5}
+N_EPISODES=2000
+SEEDS=(42 43 44)
+ROOT="$(cd "$(dirname "$0")" && pwd)"
+NAME="$(basename "$DATASET" .json)"
+OUT_DIR=${OUT_DIR:-"runs/${NAME}_${WAY}way_1shot_${N_EPISODES}"}
+PREDS=()
 
-python make_episodes.py --dataset "$DATASET" --label_map "$LABEL_MAP" --n_episodes 1000 --way 5 --shot 1 --seed 42 --episodes_out episodes_seed42.jsonl --prompts_out prompts_seed42.jsonl
-python make_episodes.py --dataset "$DATASET" --label_map "$LABEL_MAP" --n_episodes 1000 --way 5 --shot 1 --seed 43 --episodes_out episodes_seed43.jsonl --prompts_out prompts_seed43.jsonl
-python make_episodes.py --dataset "$DATASET" --label_map "$LABEL_MAP" --n_episodes 1000 --way 5 --shot 1 --seed 44 --episodes_out episodes_seed44.jsonl --prompts_out prompts_seed44.jsonl
+for seed in "${SEEDS[@]}"; do
+    python "$ROOT/make_episodes.py" --dataset "$DATASET" --label_map "$LABEL_MAP" \
+        --n_episodes "$N_EPISODES" --way "$WAY" --shot 1 --seed "$seed" \
+        --episodes_out "$OUT_DIR/episodes_seed$seed.jsonl" \
+        --prompts_out "$OUT_DIR/prompts_seed$seed.jsonl"
+done
 
-python run_eval_responses.py --prompts_file prompts_seed42.jsonl --output_file pred_seed42.jsonl --model "$MODEL" --batch_size 2 --temperature 0
-python run_eval_responses.py --prompts_file prompts_seed43.jsonl --output_file pred_seed43.jsonl --model "$MODEL" --batch_size 2 --temperature 0
-python run_eval_responses.py --prompts_file prompts_seed44.jsonl --output_file pred_seed44.jsonl --model "$MODEL" --batch_size 2 --temperature 0
+for seed in "${SEEDS[@]}"; do
+    pred="$OUT_DIR/pred_seed$seed.jsonl"
+    python "$ROOT/run_eval_responses.py" --prompts_file "$OUT_DIR/prompts_seed$seed.jsonl" \
+        --output_file "$pred" --model "$MODEL" --batch_size 2 --temperature 0
+    PREDS+=("$pred")
+done
 
-python summarize_runs.py pred_seed42.jsonl pred_seed43.jsonl pred_seed44.jsonl
+python "$ROOT/summarize_runs.py" "${PREDS[@]}"
