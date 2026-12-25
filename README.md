@@ -1,4 +1,4 @@
-# **GeoPF: Geometric Prototype Fusion without Trainable Fusion Parameters for One-Shot Relation Classification**
+# **GeoPF: Geometric Prototype Fusion without Additional Trainable Fusion Parameters for One-Shot Relation Classification**
 
 ## 1. Files Introduction
 
