@@ -75,7 +75,7 @@ class FewRelDataset(data.Dataset):
         #     target_classes.append(self.classes[0*self.N + i])
        
 
-        ation_set = {'word': [], 'mask': []}
+        ration_set = {'word': [], 'mask': []}
         support_set = {'word': [], 'pos1': [], 'pos2': [], 'mask': [], 'lens':[], 'pos1_end':[], 'pos2_end': [] }
         query_set = {'word': [], 'pos1': [], 'pos2': [], 'mask': [], 'lens':[], 'pos1_end': [], 'pos2_end': [] }
         query_label = []
