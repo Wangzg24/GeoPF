@@ -3,10 +3,10 @@
 ## 1. Files Introduction
 
 1. The "Checkpoint" is used to save the trained model. The model we proposed is saved in the "geopf" folder. To facilitate code reproduction, we provide four trained models: 3-1-1e-5.pth.tar, 5-1-1e-5.pth.tar, 7-1-1e-5.pth.tar, and 9-1-1e-5.pth.tar. The relevant documents will be published after drafting, or you can obtain them via email.
-2. The datasets we use is in the "data". It includes the training set "train_fewrel", the validation set "val_fewrel", and two test sets "test_fewrel" (named FewRel 1.0 in the paper), "val_pubmed_new" (named FewRel 2.0 in the paper), and test_nyt (named NYT in the paper). There are three files containing the class names and descriptions. The "pid2name" corresponds to fewrel 1.0 dataset. The "newpidname" corresponds to fewrel 2.0 dataset. The "pid2_nyt" corresponds to NYT dataset. The dataset can be obtained from the official website. We will publish our pre-divided dataset after the manuscript is accepted, or you can obtain it via email.
+2. The datasets we use is in the "data". It includes the training set "train_fewrel", the validation set "val_fewrel", and two test sets "test_fewrel" (named FewRel 1.0 in the paper), "val_pubmed_new" (named FewRel 2.0 in the paper), and test_nyt (named NYT in the paper). There are three files containing the class names and descriptions. The "pid2name" corresponds to fewrel 1.0 dataset. The "newpidname" corresponds to fewrel 2.0 dataset. The "pid2_nyt" corresponds to NYT dataset. The dataset can be obtained from the official website. The pre-divided dataset can be found in https://pan.baidu.com/s/1XVrC9PJa-3aUVlmECJzeoQ?pwd=76t6.
 3. In the "fewshot_re_kit" are related configuration files, including "data_loader", "sentence_encoder", etc.
 4. All models are saved in the "models". The model we proposed is marked as "geopf".
-5. The "Pretrain" saves configuration files related to embedding and encoding. You can obtain it from the official website. We will publish the download link after the manuscript is accepted.
+5. The "Pretrain" saves configuration files related to embedding and encoding. You can obtain it from the official website or https://pan.baidu.com/s/14zNgbZJrdRUWnQlOSCJVfw?pwd=fp3b.
 
 ## 2. Train
 
