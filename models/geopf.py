@@ -25,11 +25,9 @@ class GEOPF(fewshot_re_kit.framework.FewShotREModel):
         self.drop = nn.Dropout()
         self.dot = dot
         self.fc1 = nn.Linear(768, 768 * 2)
-        self.fc2 = nn.Linear(768 * 2, 3)
 
         self.relation_encoder = relation_encoder
         self.hidden_size = 768
-        self.fc = nn.Linear(self.hidden_size, self.hidden_size * 2)
         
     def __dist__(self, x, y, dim):
         self.dot = False
