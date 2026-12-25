@@ -2,22 +2,7 @@ from fewshot_re_kit.data_loader import get_loader, get_loader_pair, get_loader_u
 from fewshot_re_kit.framework import FewShotREFramework
 from fewshot_re_kit.sentence_encoder import CNNSentenceEncoder, BERTSentenceEncoder, BERTPAIRSentenceEncoder, RobertaSentenceEncoder, RobertaPAIRSentenceEncoder, BERTRelationEncoder
 import models
-from models.proto import Proto
-from models.proto_yuanwen import Proto_YUANWEN
 from models.geopf import GEOPF
-# from models.xiangguanxing import XIANGGUANXING
-# from models.pinjiechaxun import PINJIECHAXUN
-# from models.gnn_get import GnnGet
-# from models.zhengliu import ZhengLiu
-# from models.vae import VAE
-# from models.cnn_vae import CNN_VAE
-from models.gnn import GNN
-from models.snail import SNAIL
-from models.metanet import MetaNet
-from models.siamese import Siamese
-from models.pair import Pair
-from models.d import Discriminator
-from models.mtb import Mtb
 import sys
 import torch
 from torch import optim, nn
@@ -267,48 +252,8 @@ def main(seed):
     if len(opt.ckpt_name) > 0:
         prefix += '-' + opt.ckpt_name
     
-    if model_name == 'proto':
-        model = Proto(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-
-    elif model_name == 'proto_yuanwen':
-        model = Proto_YUANWEN(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-
-    elif model_name == 'geopf':
+    if model_name == 'geopf':
         model = GEOPF(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-
-    elif model_name == 'xiangguanxing':
-        model = XIANGGUANXING(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-
-    elif model_name == 'pinjiechaxun':
-        model = PINJIECHAXUN(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-
-    elif model_name == 'gnn_get':
-        model = GnnGet(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-    elif model_name == 'distillation':
-        model = ZhengLiu(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-    elif model_name == 'vae':
-        model = VAE(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-    elif model_name == 'cnnvae':
-        model = CNN_VAE(sentence_encoder, dot=opt.dot, relation_encoder=relation_encoder)
-
-
-    elif model_name == 'gnn':
-        model = GNN(sentence_encoder, N, hidden_size=opt.hidden_size)
-    elif model_name == 'snail':
-        model = SNAIL(sentence_encoder, N, K, hidden_size=opt.hidden_size)
-    elif model_name == 'metanet':
-        model = MetaNet(N, K, sentence_encoder.embedding, max_length)
-    elif model_name == 'siamese':
-        #model = Siamese(sentence_encoder, hidden_size=opt.hidden_size, dropout=opt.dropout)
-        model = Siamese(sentence_encoder, hidden_size=opt.hidden_size, dropout=opt.dropout, relation_encoder=relation_encoder)
-        if relation_encoder == None:
-            print('****use one bert encoder****')
-        else:
-            print('****use two bert encoders for relation and sentence separetely****')
-    elif model_name == 'pair':
-        model = Pair(sentence_encoder, hidden_size=opt.hidden_size)
-    elif model_name == 'mtb':
-        model = Mtb(sentence_encoder, use_dropout=not opt.no_dropout)
     else:
         raise NotImplementedError
     
@@ -362,8 +307,7 @@ def main(seed):
         n = 100
         acc = 0.0
         while True:
-            # seed = setseed()
-            seed = 5674440
+            seed = setseed()
             seed_torch(seed)
             acc = framework.eval(model, batch_size, N, K, Q, opt.test_iter, na_rate=opt.na_rate, ckpt=ckpt, pair=opt.pair)
             print(seed)
